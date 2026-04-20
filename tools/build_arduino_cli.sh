@@ -21,6 +21,9 @@ PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile \
 echo "Running local Python classifier tests..."
 PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m unittest tests.test_thumbnail_classifier
 
+echo "Evaluating example recognition labels..."
+python3 "${REPO_ROOT}/tools/evaluate_recognition.py" "${REPO_ROOT}/data/labels.example.csv"
+
 echo
 echo "Compiling XIAO ESP32-S3 camera node..."
 mkdir -p /tmp/arduino-build-xiao

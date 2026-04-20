@@ -84,9 +84,27 @@ For fast local checks without UNO Q hardware:
 ```bash
 python3 -m unittest tests.test_thumbnail_classifier
 python3 tools/run_local_python_smoke.py
+python3 tools/evaluate_recognition.py data/labels.example.csv
 ```
 
 These do not require Arduino App Lab. They validate the rule-based classifier logic in isolation.
+
+## Recognition Model Status
+
+The current recognizer is not a trained neural network yet. It is a transparent feature-based classifier:
+
+- XIAO captures a `32x32` grayscale thumbnail.
+- Python extracts area, elongation, width ratio, solidity, fragment count, liquid fraction, roughness, and sharpness.
+- Python maps those features to simpler recognition labels such as `formed`, `watery`, or `hard_fragmented`.
+- The same result also maps to a prototype Bristol-style class `1-7`.
+
+This is intentionally easier to debug and tune than a black-box model. Add labeled rows to `data/labels.csv`, then run:
+
+```bash
+python3 tools/evaluate_recognition.py data/labels.csv
+```
+
+Use the confusion output to decide which thresholds in [python/thumbnail_classifier.py](/Users/grant/Documents/SmartToilet/python/thumbnail_classifier.py) need adjustment.
 
 ## Runtime Notes
 

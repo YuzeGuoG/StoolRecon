@@ -5,4 +5,5 @@ __pycache__/
 build/
 dist/
 .cache/
-data/
+data/captures/
+data/labels.csv

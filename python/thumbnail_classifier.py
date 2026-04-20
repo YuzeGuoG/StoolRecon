@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 
 @dataclass
@@ -21,6 +22,39 @@ class ClassificationResult:
     confidence: int
     valid: bool
     features: ThumbnailFeatures
+    recognition: str = "unknown"
+
+
+class StoolRecognition(str, Enum):
+    UNKNOWN = "unknown"
+    HARD_FRAGMENTED = "hard_fragmented"
+    HARD_LUMPY = "hard_lumpy"
+    FORMED = "formed"
+    SOFT = "soft"
+    LOOSE = "loose"
+    WATERY = "watery"
+
+
+@dataclass(frozen=True)
+class FeatureThresholds:
+    min_area: int = 25
+    max_area: int = 850
+    min_sharpness: int = 60
+    watery_liquid: int = 620
+    loose_liquid: int = 430
+    fragmented_count: int = 5
+    pellet_count: int = 4
+    long_elongation: int = 250
+    medium_elongation: int = 185
+    high_solidity: int = 680
+    low_solidity: int = 420
+    high_roughness: int = 260
+    low_roughness: int = 150
+    wide_width: int = 260
+    narrow_width: int = 130
+
+
+DEFAULT_THRESHOLDS = FeatureThresholds()
 
 
 def _bounded_confidence(value: int) -> int:
@@ -142,35 +176,96 @@ def extract_features(pixels: bytes, width: int, height: int) -> ThumbnailFeature
     )
 
 
-def classify_features(features: ThumbnailFeatures) -> ClassificationResult:
-    if features.area < 25 or features.area > 850 or features.sharpness < 60:
-        return ClassificationResult(0, 30, False, features)
+def classify_features(
+    features: ThumbnailFeatures,
+    thresholds: FeatureThresholds = DEFAULT_THRESHOLDS,
+) -> ClassificationResult:
+    if (
+        features.area < thresholds.min_area
+        or features.area > thresholds.max_area
+        or features.sharpness < thresholds.min_sharpness
+    ):
+        return ClassificationResult(0, 30, False, features, StoolRecognition.UNKNOWN.value)
 
-    if features.liquid_fraction >= 620:
-        return ClassificationResult(7, _bounded_confidence(75 + (features.liquid_fraction - 620) // 8), True, features)
+    if features.liquid_fraction >= thresholds.watery_liquid:
+        return ClassificationResult(
+            7,
+            _bounded_confidence(75 + (features.liquid_fraction - thresholds.watery_liquid) // 8),
+            True,
+            features,
+            StoolRecognition.WATERY.value,
+        )
 
-    if features.liquid_fraction >= 430:
-        return ClassificationResult(6, _bounded_confidence(70 + features.fragment_count * 2), True, features)
+    if features.liquid_fraction >= thresholds.loose_liquid:
+        return ClassificationResult(
+            6,
+            _bounded_confidence(70 + features.fragment_count * 2),
+            True,
+            features,
+            StoolRecognition.LOOSE.value,
+        )
 
-    if features.fragment_count >= 5 and features.solidity >= 420:
-        return ClassificationResult(5, _bounded_confidence(68 + features.fragment_count * 3), True, features)
+    if features.fragment_count >= thresholds.fragmented_count and features.solidity >= thresholds.low_solidity:
+        return ClassificationResult(
+            5,
+            _bounded_confidence(68 + features.fragment_count * 3),
+            True,
+            features,
+            StoolRecognition.SOFT.value,
+        )
 
-    if features.fragment_count >= 4 and features.solidity < 420 and features.elongation < 185:
-        return ClassificationResult(1, _bounded_confidence(72 + (420 - features.solidity) // 10), True, features)
+    if (
+        features.fragment_count >= thresholds.pellet_count
+        and features.solidity < thresholds.low_solidity
+        and features.elongation < thresholds.medium_elongation
+    ):
+        return ClassificationResult(
+            1,
+            _bounded_confidence(72 + (thresholds.low_solidity - features.solidity) // 10),
+            True,
+            features,
+            StoolRecognition.HARD_FRAGMENTED.value,
+        )
 
-    if features.elongation >= 250 and features.roughness >= 260:
-        return ClassificationResult(2, _bounded_confidence(67 + (features.elongation - 250) // 6), True, features)
+    if features.elongation >= thresholds.long_elongation and features.roughness >= thresholds.high_roughness:
+        return ClassificationResult(
+            2,
+            _bounded_confidence(67 + (features.elongation - thresholds.long_elongation) // 6),
+            True,
+            features,
+            StoolRecognition.HARD_LUMPY.value,
+        )
 
-    if features.solidity >= 680 and features.roughness <= 150 and features.width_ratio >= 260:
-        return ClassificationResult(4, _bounded_confidence(74 + (features.solidity - 680) // 10), True, features)
+    if (
+        features.solidity >= thresholds.high_solidity
+        and features.roughness <= thresholds.low_roughness
+        and features.width_ratio >= thresholds.wide_width
+    ):
+        return ClassificationResult(
+            4,
+            _bounded_confidence(74 + (features.solidity - thresholds.high_solidity) // 10),
+            True,
+            features,
+            StoolRecognition.FORMED.value,
+        )
 
-    if features.solidity >= 420 and features.elongation >= 185 and features.roughness >= 150:
-        return ClassificationResult(3, _bounded_confidence(63 + (features.solidity - 420) // 12), True, features)
+    if (
+        features.solidity >= thresholds.low_solidity
+        and features.elongation >= thresholds.medium_elongation
+        and features.roughness >= thresholds.low_roughness
+    ):
+        return ClassificationResult(
+            3,
+            _bounded_confidence(63 + (features.solidity - thresholds.low_solidity) // 12),
+            True,
+            features,
+            StoolRecognition.FORMED.value,
+        )
 
-    if features.fragment_count >= 3 or features.width_ratio <= 130:
-        return ClassificationResult(5, 58, True, features)
+    if features.fragment_count >= 3 or features.width_ratio <= thresholds.narrow_width:
+        return ClassificationResult(5, 58, True, features, StoolRecognition.SOFT.value)
 
-    return ClassificationResult(0, 40, False, features)
+    return ClassificationResult(0, 40, False, features, StoolRecognition.UNKNOWN.value)
 
 
 def classify_thumbnail(pixels: bytes, width: int, height: int) -> ClassificationResult:
@@ -181,6 +276,7 @@ def classify_thumbnail(pixels: bytes, width: int, height: int) -> Classification
             confidence=20,
             valid=False,
             features=ThumbnailFeatures(0, 0, 0, 0, 0, 0, 0, 0),
+            recognition=StoolRecognition.UNKNOWN.value,
         )
 
     return classify_features(features)

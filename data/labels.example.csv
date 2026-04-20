@@ -1,0 +1,4 @@
+event_id,label,area,elongation,width_ratio,solidity,fragment_count,liquid_fraction,roughness,sharpness
+1,formed,340,190,320,760,1,120,100,210
+2,watery,280,140,300,500,2,760,140,180
+3,hard_fragmented,180,130,160,300,5,90,190,170

@@ -1,6 +1,6 @@
 import unittest
 
-from python.thumbnail_classifier import ThumbnailFeatures, classify_features
+from python.thumbnail_classifier import StoolRecognition, ThumbnailFeatures, classify_features
 
 
 class ThumbnailClassifierTests(unittest.TestCase):
@@ -19,6 +19,7 @@ class ThumbnailClassifierTests(unittest.TestCase):
         )
         self.assertFalse(result.valid)
         self.assertEqual(result.bristol_class, 0)
+        self.assertEqual(result.recognition, StoolRecognition.UNKNOWN.value)
 
     def test_detects_type_7_watery_case(self):
         result = classify_features(
@@ -35,6 +36,7 @@ class ThumbnailClassifierTests(unittest.TestCase):
         )
         self.assertTrue(result.valid)
         self.assertEqual(result.bristol_class, 7)
+        self.assertEqual(result.recognition, StoolRecognition.WATERY.value)
         self.assertGreaterEqual(result.confidence, 75)
 
     def test_detects_type_4_dense_smooth_case(self):
@@ -52,6 +54,7 @@ class ThumbnailClassifierTests(unittest.TestCase):
         )
         self.assertTrue(result.valid)
         self.assertEqual(result.bristol_class, 4)
+        self.assertEqual(result.recognition, StoolRecognition.FORMED.value)
 
     def test_detects_type_1_fragmented_hard_case(self):
         result = classify_features(
@@ -68,6 +71,7 @@ class ThumbnailClassifierTests(unittest.TestCase):
         )
         self.assertTrue(result.valid)
         self.assertEqual(result.bristol_class, 1)
+        self.assertEqual(result.recognition, StoolRecognition.HARD_FRAGMENTED.value)
 
 
 if __name__ == "__main__":

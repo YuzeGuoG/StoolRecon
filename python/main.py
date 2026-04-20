@@ -39,6 +39,7 @@ def _save_debug_artifacts(event_id: int, pixels: bytes, width: int, height: int,
                 "bristol_class": result.bristol_class,
                 "confidence": result.confidence,
                 "valid": result.valid,
+                "recognition": result.recognition,
                 "features": result.features.__dict__,
             },
             handle,
@@ -53,7 +54,7 @@ def capture_and_classify(event_id: int) -> str:
         _save_debug_artifacts(capture.event_id, capture.pixels, capture.width, capture.height, result)
         Monitor.println(
             f"event={capture.event_id} class={result.bristol_class} confidence={result.confidence} "
-            f"features={result.features}"
+            f"recognition={result.recognition} features={result.features}"
         )
         if result.valid:
             return f"OK,{result.bristol_class},{result.confidence}"
