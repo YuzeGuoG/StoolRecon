@@ -1,0 +1,3 @@
+name: Smart Toilet Closed Loop
+icon:
+description: UNO Q App Lab app for stool-event detection, XIAO image capture, Python classification, and pump actuation.
